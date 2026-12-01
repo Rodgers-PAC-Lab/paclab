@@ -2372,12 +2372,12 @@ def compute_distance(a, b):
     '''
     Compute Euclidean distance between two points across time.
 
-    a: a T x 3 array containing the 3D position of a point across time
-    b: a T x 3 array containing the 3D position of a second point across time
+    a: a T x N array containing the position of a point across time
+    b: a T x N array containing the position of a second point across time
 
     returns distance: a T x 1 array containing the distance between the points at each time
     '''
-    distance = np.sqrt((a[:, 0] - b[:, 0])**2 + (a[:, 1] - b[:, 1])**2 + (a[:, 2] - b[:, 2])**2)
+    distance = np.linalg.norm(a - b, axis=1)
     return distance
 
 
