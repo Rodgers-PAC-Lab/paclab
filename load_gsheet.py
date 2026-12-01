@@ -111,7 +111,9 @@ def normalize_list_of_channels(ser):
     
     return new_values_l
 
-def load_persons_metadata_sheet(person, drop_long_columns=True):
+def load_persons_metadata_sheet(person,
+    drop_long_columns=True,
+    cuttlefish_root='~/mnt/cuttlefish/'):
     """Load data from `person`'s metadata sheet
     
     This can take some time to run, a few seconds. Sometimes up to 10 s, and
@@ -211,12 +213,13 @@ def load_persons_metadata_sheet(person, drop_long_columns=True):
         raise ValueError(f'unsupported person: {person}')
 
     # Where to look for analog path
-    analog_path = os.path.expanduser('~/mnt/cuttlefish/whitematter/d_drive')
+    analog_path = os.path.normpath(os.path.join(
+        cuttlefish_root, 'whitematter/d_drive'))
     
     # Skip these sheets
     skip_sheets = [
         'Directories', 'Behavior_mice', 'Corrupted_files', 
-        'Visual_channel_table', 'mouse_list', 'Mice',
+        'Visual_channel_table', 'mouse_list', 'Mice', 'mouse_list_formatted'
         ]    
     
     # Skip these columns (in normalized case)
@@ -354,6 +357,9 @@ def load_persons_metadata_sheet(person, drop_long_columns=True):
             'continuous/eCube_Server-105.0',
             'continuous.dat',
             )
+        # Check if it needs user expanded
+        if analog_packed_filename[0]=='~':
+            analog_packed_filename = os.path.expanduser(analog_packed_filename)
 
         # Error check it exists
         assert os.path.exists(analog_packed_filename)
