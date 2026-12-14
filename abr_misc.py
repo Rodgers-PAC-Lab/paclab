@@ -300,7 +300,7 @@ def plot_single_ax_abr(abr_subdf, ax, sampling_rate=16000, title=''):
     return ax
 
 
-def match_convention(big_triggered_neural, convention):
+def match_convention(big_abr, convention):
     """
     PARAMETERS:
         big_triggered_neural: Output from the loading_aligning step.
@@ -360,3 +360,75 @@ def match_convention(big_triggered_neural, convention):
     big_triggered_neural = big_triggered_neural.reset_index().set_index(
         ['recording', 'label', 'polarity', 't_samples', 'channel'])
     return big_triggered_neural
+
+def match_convention_flexible(averaged_abrs_by_date, convention):
+    """
+    PARAMETERS:
+        averaged_abrs_by_date: Output from the loading_aligning step.
+            Dataframe with index ['recording', 'label', 'polarity', 't_samples', 'channel'] and
+            columns are time series of voltages
+        convention: Whether you want to plot any vertex-ear data as 'vertex-positive' or 'vertex-negative'
+    RETURNS:
+        averaged_abrs_by_date: The original averaged_abrs_by_date, with all vertex-ear channels sign-flipped and renamed to match the chosen convention
+    """
+    # Swaps signs to make all channels either vertex-positive or vertex-negative
+
+    og_idx_names = averaged_abrs_by_date.index.names
+
+    if 'channel' not in og_idx_names:
+        print("'channel is not on the index?")
+        return averaged_abrs_by_date
+
+    # Get channel names
+    channel_l =averaged_abrs_by_date.index.get_level_values('channel').unique()
+
+    # Rearrange the index so 'channel' is first
+    ch_idx = og_idx_names.index('channel')
+    ch_first_idx = ['channel', *og_idx_names[:ch_idx], *og_idx_names[ch_idx+1:]]
+    averaged_abrs_by_date = averaged_abrs_by_date.reset_index().set_index(ch_first_idx)
+    # channel_l = averaged_abrs_by_date['channel'].unique()
+    # averaged_abrs_by_date = averaged_abrs_by_date.reset_index().set_index(
+    #     ['channel', 'recording', 'label', 'polarity', 't_samples'])
+
+    channels_to_flip = []
+    channels_dont_flip = []
+    if convention == 'vertex-negative':
+        if 'VL' in channel_l or 'VR' in channel_l:
+            # VL and VR mean it's recorded as vertex-positive
+            # Flip the sign on these channels to match convention
+
+            # List which channels need to get flipped and which don't
+            channels_to_flip = [x for x in channel_l if x[0] == 'V']
+            channels_dont_flip = np.setdiff1d(channel_l, channels_to_flip)
+    elif convention == 'vertex-positive':
+        if 'LV' in channel_l or 'RV' in channel_l:
+            # LV and RV mean it's recorded as vertex-negative
+            # List which channels need to get flipped and which don't
+            channels_to_flip = [x for x in channel_l if x[1] == 'V']
+            channels_dont_flip = np.setdiff1d(channel_l, channels_to_flip)
+    else:
+        # If 'convention' isn't 'vertex-positive' or 'vertex-negative',
+        # print an error and return the original data
+        print('Warning: ' + convention + ' is not a recognized convention')
+        return averaged_abrs_by_date
+
+    # Flip the sign to match convention
+    if len(channels_to_flip)>0:
+        neural_list = []
+        for channel in channels_to_flip:
+            # Get triggered neural and flip the ones that need to be flipped
+            flipped_trig_neural = -averaged_abrs_by_date.loc[[channel]]
+
+            # Rename the channel to indicate it's flipped
+            flipped_trig_neural = flipped_trig_neural.rename({channel: channel[1] + channel[0]}, level='channel')
+            neural_list.append(flipped_trig_neural)
+
+        # Append the ones that never needed flipping
+        neural_list.append(averaged_abrs_by_date.loc[channels_dont_flip])
+
+        # Concat the flipped and unflipped ones
+        averaged_abrs_by_date = pandas.concat(neural_list)
+    # Set the index back like it was
+    averaged_abrs_by_date = averaged_abrs_by_date.reset_index().set_index(
+        og_idx_names)
+    return averaged_abrs_by_date
