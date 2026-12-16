@@ -170,3 +170,51 @@ def find_ks_paths(spikesorted_dir_l, experimenter, logger_file,
                     kilosort_dir = search_path
 
     return kilosort_dir, found_paths_l
+
+
+def make_y_axis_text(f, ax, text,
+        font_sizes=[14,18], x_coord=0.015,
+        has_ln=False, rotation=90):
+    """
+    Label a subplot of a figure with text along the left side
+    of the figure beside the y axis.
+
+    Arguments
+    ---
+    f: matplotlib.figure.Figure
+        A pre-existing figure with multiple subplots
+    ax: matplotlib.axes.Axes
+        The ax for the subplot you want to add a text label to
+    text: str
+        The text you want to use to label the subplot
+    font_sizes: list
+        The small and large font sizes used for the text label-- it will use the
+        small font size if the label is two lines or if it's very long
+    has_ln: bool
+        Set true if 'text' includes a new line character
+    rotation: int
+        Rotation of the text label
+
+    Returns
+    ---
+    Doesn't return anything, marks up pre-existing figure
+
+
+    """
+    # Get coordinates of y axis
+    yax_bounds = ax.get_position().intervaly
+    annotation_y = yax_bounds[0]
+    yax_len = yax_bounds[1] - yax_bounds[0]
+
+    # Annotate axis as task
+    if has_ln:
+        f.text(x_coord, annotation_y + (yax_len / 2), text, rotation=rotation,
+            fontsize=font_sizes[1], va='center', ha='center')
+    elif len(text) <= 12:
+        f.text(x_coord, annotation_y + (yax_len / 2), text, rotation=rotation,
+            fontsize=font_sizes[1], va='center', ha='center')
+    else:
+        # Smaller font if the task name is long
+        f.text(x_coord, annotation_y + yax_len / 2, text, rotation=rotation,
+            fontsize=font_sizes[0], va='center', ha='center')
+    return
